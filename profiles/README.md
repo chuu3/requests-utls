@@ -96,8 +96,11 @@ behavior. ALPS negotiation is delegated to uTLS, but this transport does not
 apply peer HTTP/2 ALPS settings or configure custom client ALPS payloads.
 These limitations are returned by `Limitations()`.
 
-GREASE ECH preserves the captured outer payload shape and supported HPKE
-KDF/AEAD identifiers while generating new key material, config ID and ciphertext.
+Peet import preserves supported HPKE KDF/AEAD identifiers and validates the
+sampled outer ECH length. For each new handshake, uTLS chooses uniformly from
+`payload_lengths: [128, 160, 192, 224]` and generates fresh GREASE ECH data.
+The 16-byte tag brings the wire payload to 144, 176, 208 or 240 bytes.
+Existing native profiles keep their configured lengths.
 `ech_cipher_suites` is an array of `{ "kdf_id": 1, "aead_id": 1 }` entries.
 Importing a shape does not establish genuine ECH support. Captured encrypted
 material is never retained. GREASE extension body lengths are not present in

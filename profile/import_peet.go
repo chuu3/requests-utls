@@ -180,6 +180,22 @@ type peetExtension struct {
 }
 
 func importExtension(raw []byte, allowOpaque bool, reference *signatureReference) (extension, error) {
+	var format struct {
+		Name    string
+		Type    json.RawMessage
+		Anchors json.RawMessage `json:"trust_anchors"`
+	}
+	if err := json.Unmarshal(raw, &format); err != nil {
+		return extension{}, err
+	}
+	if id, err := parseNumericName(format.Name); err == nil {
+		switch {
+		case id == 65037 && format.Type != nil:
+			return importStructuredECH(raw)
+		case id == 51764 && format.Anchors != nil:
+			return importTrustAnchors(raw, allowOpaque)
+		}
+	}
 	var pe peetExtension
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
@@ -343,15 +359,7 @@ func importExtension(raw []byte, allowOpaque bool, reference *signatureReference
 		e.Type = "application_settings_new"
 		e.Protocols = pe.Protocols
 	case 65037:
-		e.Type = "grease_ech"
-		e.PayloadLengths, err = importECHShape(pe.Data)
-		if err == nil {
-			b, _ := hex.DecodeString(pe.Data)
-			kdf, aead := binary.BigEndian.Uint16(b[1:3]), binary.BigEndian.Uint16(b[3:5])
-			if kdf != 1 || aead != 1 {
-				e.ECHCipherSuites = []echCipherSuite{{KDFID: kdf, AEADID: aead}}
-			}
-		}
+		return importECHShape(pe.Data)
 	case 65281:
 		e.Type = "renegotiation_info"
 		if pe.Data != "00" {
@@ -543,24 +551,24 @@ func parseNumericName(s string) (uint16, error) {
 	}
 	return uint16(v), nil
 }
-func importECHShape(s string) ([]uint16, error) {
+func importECHShape(s string) (extension, error) {
 	b, err := hex.DecodeString(s)
 	if err != nil {
-		return nil, fmt.Errorf("invalid ECH hex: %w", err)
+		return extension{}, fmt.Errorf("invalid ECH hex: %w", err)
 	}
 	// Decode only shape; never retain config ID, encapsulated key or ciphertext.
 	if len(b) < 10 || b[0] != 0 {
-		return nil, fmt.Errorf("only outer GREASE ECH shape is importable; real ECH secret state is never replayed")
+		return extension{}, fmt.Errorf("only outer GREASE ECH shape is importable; real ECH secret state is never replayed")
 	}
 	keyLen := int(binary.BigEndian.Uint16(b[6:8]))
 	if keyLen != 32 || len(b) < 10+keyLen {
-		return nil, fmt.Errorf("invalid or unsupported ECH encapsulated key length")
+		return extension{}, fmt.Errorf("invalid or unsupported ECH encapsulated key length")
 	}
 	n := int(binary.BigEndian.Uint16(b[8+keyLen : 10+keyLen]))
 	if n <= 16 || n != len(b)-10-keyLen {
-		return nil, fmt.Errorf("invalid ECH payload length")
+		return extension{}, fmt.Errorf("invalid ECH payload length")
 	}
-	return []uint16{uint16(n - 16)}, nil
+	return echShape(binary.BigEndian.Uint16(b[1:3]), binary.BigEndian.Uint16(b[3:5]), uint16(n))
 }
 func parseSetting(s string) (Setting, error) {
 	parts := strings.Split(s, "=")

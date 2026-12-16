@@ -2,7 +2,7 @@
 
 The non-test top-level Go files in this directory, except `ordered_headers.go`,
 `wire_profile.go` and `connection_lifetime.go`, were copied from
-[`golang.org/x/net/http2` v0.60.0](https://github.com/golang/net/tree/v0.60.0/http2).
+[`golang.org/x/net/http2` v0.65.0](https://github.com/golang/net/tree/v0.65.0/http2).
 `internal/httpcommon` and `internal/httpsfv` were copied from the same module version. The original BSD
 license is retained in `LICENSE`, and original source copyright notices remain.
 HPACK, IDNA, and HTTP grammar helpers remain imports from the pinned x/net module.
@@ -113,6 +113,13 @@ failure cleanup from decrementing another request's reservation. No GOAWAY is
 sent for local age retirement. Body release and late reservation cancellation
 resume idle cleanup at the original idle deadline. These extensions are local
 changes, not upstream.
+
+## v0.65.0 source review
+
+The upstream comparison from v0.60.0 to v0.65.0 changes only server.go
+among the copied files. The fork now sorts and deduplicates trailers once
+at handler completion, matching upstream. The changes in `http2/transport_wrap.go` affect
+the upstream wrapper excluded from this fork.
 
 ## v0.60.0 security review
 

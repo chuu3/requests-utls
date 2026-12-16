@@ -45,7 +45,7 @@ and structured error stages.
 
 ## Build and verify
 
-Use Go 1.27.2 for the validated native build; `go.mod` records the minimum
+Use Go 1.27.5 for the validated native build; `go.mod` records the minimum
 supported version. The race detector also requires a C compiler.
 
 ```sh

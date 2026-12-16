@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.3 — 2026-12-16
 
 - Peet imports now choose a fresh GREASE ECH payload length per handshake
   from Chrome's four sizes (144, 176, 208 or 240 bytes including the tag).
@@ -8,8 +8,8 @@
 - Import structured tls.peet.ws outer ECH and trust anchor lists alongside
   legacy hex payloads. Trust anchors still require `allowOpaque=true`.
 
-- Update x/net and the local HTTP/2 fork to v0.60.0 security fixes; use Go
-  1.27.2 for CI and native builds. Sanitize unsafe H2 response framing headers
+- Update x/net to v0.65.0, brotli to v1.2.7, compress to v1.20.3 and the
+  build toolchain to Go 1.27.5. Sanitize unsafe H2 response framing headers
   in both map and ordered output.
 
 - Add opt-in physical connection age and per-connection jitter, including HTTP/2

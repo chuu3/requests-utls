@@ -7,7 +7,7 @@ through CFFI; this repository owns the Go API and native ABI.
 
 ## Quick start
 
-Use Go 1.27.2 for native builds and CI (minimum Go 1.26.9); native libraries
+Use Go 1.27.5 for native builds and CI (minimum Go 1.26.9); native libraries
 and race tests also require a C compiler.
 Run from the repository root:
 

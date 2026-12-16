@@ -252,8 +252,13 @@ func TestPeetImportRequiresOptInAndSanitizes(t *testing.T) {
 	if !reflect.DeepEqual(p.HTTP2().PseudoHeaderOrder, []string{":method", ":authority", ":scheme", ":path"}) {
 		t.Fatal("pseudo header order lost")
 	}
-	if !reflect.DeepEqual(p.doc.TLS.Extensions[5].PayloadLengths, []uint16{128}) {
-		t.Fatal("ECH shape lost")
+	spec, err := p.NewClientHelloSpec()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ech := spec.Extensions[5].(*utls.GREASEEncryptedClientHelloExtension)
+	if !reflect.DeepEqual(ech.CandidatePayloadLens, []uint16{128, 160, 192, 224}) {
+		t.Fatalf("unexpected ECH candidates %v", ech.CandidatePayloadLens)
 	}
 	if p.doc.TLS.Extensions[6].Type != "raw" || !p.doc.TLS.Extensions[6].AllowOpaque {
 		t.Fatal("explicit raw opt-in lost")
@@ -264,5 +269,61 @@ func TestPeetImportRequiresOptInAndSanitizes(t *testing.T) {
 	}
 	if copy.Hash() != p.Hash() {
 		t.Fatal("import/export hash changed")
+	}
+}
+
+func TestPeetStructuredExtensions(t *testing.T) {
+	var capture struct {
+		HTTPVersion string `json:"http_version"`
+		TLS         struct {
+			Ciphers    []string         `json:"ciphers"`
+			Extensions []map[string]any `json:"extensions"`
+		} `json:"tls"`
+		HTTP2 json.RawMessage `json:"http2"`
+	}
+	if err := json.Unmarshal(syntheticPeetCapture(), &capture); err != nil {
+		t.Fatal(err)
+	}
+	exts := capture.TLS.Extensions
+	exts[6]["data"] = "000f0582df13020108839a648c9b2d0107"
+	legacy, _ := json.Marshal(capture)
+	want, err := ImportPeet(legacy, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A different sampled payload length should produce the same profile.
+	exts[5] = map[string]any{"name": exts[5]["name"], "type": "outer (0)", "config_id": 12, "kdf": "HKDF-SHA256 (1)", "aead": "AES-128-GCM (1)", "enc": strings.Repeat("ef", 32), "payload_length": 240}
+	exts[6] = map[string]any{"name": "trust_anchors (51764)", "trust_anchors": []string{"44947.2.1", "52580.200109.1.7"}}
+	structured, _ := json.Marshal(capture)
+	if _, err := ImportPeet(structured, false); err == nil {
+		t.Fatal("missing opaque opt-in")
+	}
+	got, err := ImportPeet(structured, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Hash() != want.Hash() {
+		t.Fatal("structured and legacy profiles differ")
+	}
+	for _, tc := range []struct {
+		index int
+		key   string
+		value any
+	}{
+		{5, "type", "inner (1)"}, {5, "payload_length", 16}, {5, "payload_length", 65017}, {5, "enc", "aa"}, {5, "data", "00"}, {5, "config_id", 256},
+		{6, "trust_anchors", []string{"1..2"}}, {6, "trust_anchors", []string{strings.Repeat("1.", 255) + "1"}}, {6, "data", "0000"},
+	} {
+		ext := exts[tc.index]
+		old, ok := ext[tc.key]
+		ext[tc.key] = tc.value
+		invalid, _ := json.Marshal(capture)
+		if _, err := ImportPeet(invalid, true); err == nil {
+			t.Errorf("accepted invalid %s", tc.key)
+		}
+		if ok {
+			ext[tc.key] = old
+		} else {
+			delete(ext, tc.key)
+		}
 	}
 }

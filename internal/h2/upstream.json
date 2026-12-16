@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "module": "golang.org/x/net",
-  "version": "v0.60.0",
+  "version": "v0.65.0",
   "files": {
     "http2/ascii.go": "38ae63dd18385b2495931691e043a77ba73f303bc2f742d3a52dafacd306e8b4",
     "http2/ciphers.go": "623262af28491cd81b3570936cd06757f629d2ae4fb6ef087af6762f30d7a5eb",
@@ -19,7 +19,7 @@
     "http2/gotrack.go": "2e404e35aa3d9c0350ce72191e5b1b525c6bb8ead1ce5bf8d8533aaf1c8efd3c",
     "http2/http2.go": "e1b38f7628feed3fd9482d2e705f07a8aecf58d8068c09e012a56b6b448452c2",
     "http2/pipe.go": "3fbe00025d441802c154549f5bd7562b9937ff43f1ce64c987bda75fcaf7f518",
-    "http2/server.go": "28910755e3963370c2eb304c7f3d2c501df004e8c67b69969a0675047011260d",
+    "http2/server.go": "bc4e79a03330df95af5d86d4b694345eb18d37f64469d51538c32cebc552c3e9",
     "http2/server_common.go": "2fb45d3049aa939625c2bfc8e4faa546885a6f25311105f08151fb35710769e8",
     "http2/transport.go": "65813b29f50cca84bfe9b1df9394662f40417f80653c53f8a97397e9aaff6e35",
     "http2/transport_common.go": "63fd3747e63a2b2ad9de77ed12b2665d672ebde1a35cc840179cf98e50a4cdb6",
